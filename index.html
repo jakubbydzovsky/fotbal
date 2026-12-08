@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotbalový přehled</title>
+<style>
+:root{
+  --bg:#0d1512; --panel:#14201b; --panel2:#1a2a23; --line:#26382f; --text:#e8efe9; --muted:#8fa69a;
+  --accent:#c6f432; --accent2:#3ddc97; --red:#ff5a5f; --gold:#f5c542;
+  --sparta:#a6192e; --slavia:#d7141a; --liberec:#0067b1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+a{color:inherit}
+header{position:sticky;top:0;z-index:10;background:rgba(13,21,18,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:18px;padding:12px 22px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.3px;display:flex;align-items:center;gap:10px}
+.brand .ball{width:26px;height:26px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#10200f;font-size:15px}
+.meta{margin-left:auto;color:var(--muted);font-size:12.5px;text-align:right}
+.meta b{color:var(--text);font-weight:600}
+.meta .warn{color:var(--gold)}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 11px;cursor:pointer;font:inherit;font-size:12.5px}
+.btn:hover{border-color:var(--accent)}
+nav.groups{display:flex;gap:4px;padding:0 22px}
+nav.groups button{background:none;border:0;color:var(--muted);font-family:inherit;font-weight:600;font-size:14px;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent}
+nav.groups button.on{color:var(--text);border-bottom-color:var(--accent)}
+nav.leagues{display:flex;gap:6px;padding:10px 22px;flex-wrap:wrap;border-top:1px solid var(--line)}
+nav.leagues button{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:99px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}
+nav.leagues button .cc{color:var(--muted);margin-right:5px;font-size:11px;font-weight:700}
+nav.leagues button.on{background:var(--accent);color:#10200f;border-color:var(--accent)}
+nav.leagues button.on .cc{color:#3b5210}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;padding:22px;max-width:1500px;margin:0 auto}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.panel h2{margin:0;padding:13px 16px;font-size:15px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.panel h2 small{margin-left:auto;color:var(--muted);font-weight:400;font-size:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+.lhead{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}
+.lhead h1{margin:0;font-size:26px;letter-spacing:-.5px}
+.lhead span{color:var(--muted)}
+.lhead a{margin-left:auto;color:var(--muted);font-size:12px}
+table{border-collapse:collapse;width:100%}
+th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;text-align:center;padding:7px 4px;border-bottom:1px solid var(--line)}
+td{padding:6px 4px;text-align:center;border-bottom:1px solid rgba(38,56,47,.55);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+td.l,th.l{text-align:left}
+td.pos{width:30px;font-weight:700;position:relative}
+td.pos i{position:absolute;left:0;top:5px;bottom:5px;width:3px;border-radius:2px}
+td.pts{font-weight:800;color:var(--accent)}
+tr.hl td{background:rgba(198,244,50,.07)}
+.team{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team img{width:20px;height:20px;object-fit:contain;flex:none}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.scorer .g{font-weight:800;font-size:15px;color:var(--accent)}
+.scorer .pp{color:var(--muted);font-size:11.5px}
+.rounds{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:800px){.rounds{grid-template-columns:1fr}}
+.match{padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.match:last-child{border-bottom:0}
+.match:hover{background:var(--panel2)}
+.mrow{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;gap:8px}
+.mrow .h{justify-content:flex-end;text-align:right}
+.mrow .h img{order:2}
+.score{background:var(--bg);border-radius:7px;text-align:center;font-weight:800;padding:3px 0;font-size:15px}
+.score.up{color:var(--muted);font-weight:600;font-size:12.5px}
+.score.live{color:var(--red)}
+.win{font-weight:700}
+.mdate{color:var(--muted);font-size:11.5px;text-align:center;margin-top:3px}
+.events{display:none;margin-top:8px;font-size:12.5px}
+.match.open .events{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
+.events .eh{text-align:right}
+.ev{color:var(--muted)}
+.ev b{color:var(--text);font-weight:600}
+.daygroup{padding:6px 14px;background:var(--panel2);color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+aside .panel{margin-bottom:18px}
+.filters{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.filters button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+.filters button.on{border-color:var(--accent);color:var(--accent)}
+.news{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:30px 1fr;gap:4px 10px}
+.news:last-child{border-bottom:0}
+.news .ic{font-size:19px;line-height:1.2}
+.news .t{font-weight:700}
+.news .x{color:var(--muted);font-size:12.5px;grid-column:2}
+.news .lg{grid-column:2;font-size:11px;color:var(--accent2);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.news .lg span{color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}
+.lead{padding:9px 16px;border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer}
+.lead:hover{background:var(--panel2)}
+.lead b{color:var(--accent2)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.err{margin:0 0 14px;padding:10px 14px;border:1px solid #5a4a1a;background:#2a2410;color:var(--gold);border-radius:10px;font-size:12.5px}
+/* setup */
+.setup{max-width:760px;margin:40px auto;padding:28px}
+.setup h1{margin-top:0}
+.setup code,.setup pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.setup pre{padding:12px;overflow:auto}
+/* kluby */
+.clubtabs{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.clubtabs button{flex:1;min-width:160px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-family:inherit;font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.clubtabs button .dot{width:14px;height:14px;border-radius:50%}
+.clubtabs button.on{outline:2px solid var(--accent)}
+.hero{border-radius:16px;padding:26px 28px;margin-bottom:18px;position:relative;overflow:hidden}
+.hero h1{margin:0 0 4px;font-size:32px;letter-spacing:-.6px}
+.hero p{margin:0;opacity:.9;max-width:760px}
+.hero .facts{display:flex;gap:26px;margin-top:18px;flex-wrap:wrap}
+.hero .facts div{font-size:12px;opacity:.85}
+.hero .facts b{display:block;font-size:24px;opacity:1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.timeline{padding:6px 16px 14px}
+.tl{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.tl:last-child{border-bottom:0}
+.tl .y{font-weight:800;color:var(--accent)}
+ul.fun{margin:0;padding:12px 16px 14px 34px}
+ul.fun li{margin:0 0 9px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12.5px}
+.form{display:flex;gap:4px}
+.form span{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0d1512}
+.W{background:var(--accent2)}.D{background:#c9c9c9}.L{background:var(--red)}
+.foot{color:var(--muted);font-size:11.5px;text-align:center;padding:10px 0 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><span class="ball">⚽</span>Fotbalový přehled</div>
+    <div class="meta" id="meta">Načítám…</div>
+    <button class="btn" onclick="reloadData(true)" title="Znovu načíst data ze souboru">↻ Načíst znovu</button>
+  </div>
+  <nav class="groups" id="groups"></nav>
+  <nav class="leagues" id="leagues"></nav>
+</header>
+
+<div id="app"></div>
+
+<script>
+/* ======================= HISTORIE KLUBŮ (statický obsah) ======================= */
+const CLUBS = {
+  sparta: {
+    id:197, name:"AC Sparta Praha", color:"#a6192e", grad:"linear-gradient(120deg,#6e0f1e,#a6192e 60%,#d1a034)",
+    nick:"Železná Sparta · Rudí · Letenští",
+    intro:"Nejúspěšnější klub české a československé historie. Založen v roce 1893 na Královských Vinohradech, domovem je stadion na Letné.",
+    facts:[["1893","založení"],["38","ligových titulů"],["22","domácích pohárů"],["Letná","stadion (epet ARENA)"]],
+    timeline:[
+      ["1893","16. listopadu vzniká AC Královské Vinohrady, o rok později přijímá jméno Sparta podle starověkého řeckého města."],
+      ["1896","První derby se Slavií (29. března) – Sparta vyhrála 1:0, ale rozhodčí gól dodatečně, až po zápase, neuznal. Tak začala rivalita."],
+      ["1927","Vítěz prvního ročníku Středoevropského poháru (Mitropa Cup), předchůdce dnešních evropských pohárů. Éra „Železné Sparty“."],
+      ["1953","Klub je přejmenován na Spartak Sokolovo a čeká ho dlouhé období bez titulu."],
+      ["1991/92","V Poháru mistrů vyřadila Olympique Marseille a ve finálové skupině skončila těsně za Barcelonou."],
+      ["1997–2001","Pět mistrovských titulů v řadě – rekordní série samostatné ligy."],
+      ["2023","Titul po devíti letech čekání – nejdelší sparťanské „sucho“ v samostatné lize."],
+      ["2024","Double (liga + pohár) a rekordních 87 bodů v sezoně; 38. mistrovský titul."],
+    ],
+    fun:[
+      "Rivalita se Slavií začala hned prvním zápasem v roce 1896 – sporným neuznaným gólem.",
+      "Přezdívka „Železná Sparta“ pochází z meziválečné éry, kdy klub dominoval domácí soutěži i Středoevropskému poháru.",
+      "Bodový rekord 87 bodů ze sezony 2023/24 vydržel jen rok – Slavia ho v ročníku 2024/25 překonala.",
+      "Tomáš Rosický, odchovanec klubu, slavil tituly jako hráč i jako sportovní ředitel.",
+      "V derby 9. 5. 2026 vběhli slávističtí fanoušci na hřiště a napadli sparťanské hráče; disciplinárka zápas kontumovala ve prospěch Sparty.",
+    ],
+    legends:["Karel Pešek-Káďa","Oldřich Nejedlý","Jaroslav Burgr","Andrej Kvašňák","Ivan Hašek","Horst Siegl","Tomáš Rosický","David Lafata","Ladislav Krejčí"],
+  },
+  slavia: {
+    id:62, name:"SK Slavia Praha", color:"#d7141a", grad:"linear-gradient(120deg,#8e0d12,#d7141a 55%,#ffffff 140%)",
+    nick:"Sešívaní · Červenobílí · Eden",
+    intro:"Nejstarší z velké pražské dvojice a aktuálně dominantní tým ligy. Červenobílé „sešívané“ dresy s rudou hvězdou, domov v Edenu.",
+    facts:[["1892","založení klubu"],["23","ligových titulů"],["5","titulů s Trpišovským"],["Eden","stadion (Fortuna Arena)"]],
+    timeline:[
+      ["1892","Vzniká Slavia – jeden z nejstarších sportovních klubů v zemi."],
+      ["1937–48","Ve Slavii řádí Josef „Pepi“ Bican, jeden z nejproduktivnějších střelců světové historie."],
+      ["1995/96","Semifinále Poháru UEFA (vyřazena Bordeaux) a titul – nejslavnější evropská jízda klubu."],
+      ["2019","Čtvrtfinále Evropské ligy proti Chelsea; poté skupina Ligy mistrů s Barcelonou, Interem a Dortmundem."],
+      ["2021","Vyřadila Leicester a Rangers, ve čtvrtfinále EL padla s Arsenalem. Třetí titul v řadě pod Trpišovským."],
+      ["2025","22. titul s rekordními 90 body a přímý postup do ligové fáze Ligy mistrů."],
+      ["2026","Obhajoba – 23. titul, pátý pro Jindřicha Trpišovského. Pohár ale převzala před prázdným Edenem kvůli trestu za nedohrané derby."],
+    ],
+    fun:[
+      "Jindřich Trpišovský je s pěti tituly nejúspěšnějším trenérem samostatné ligy; v celé historii jsou před ním jen Jaroslav Vejvoda (7) a Václav Ježek (6).",
+      "Sezona 2024/25 přinesla rekord samostatné ligy – 90 bodů a 21 domácích ligových výher v řadě.",
+      "Tři tituly v řadě (2019–2021) získala Slavia poprvé v samostatné historii.",
+      "Bizarní konec sezony 2025/26: derby se Spartou nedohráno kvůli fanouškům na hřišti, zkontumováno pro Spartu – a Slavia i tak slavila titul.",
+      "Mistrovská trička v roce 2026 nesla číslo 23 – počet ligových titulů klubu.",
+    ],
+    legends:["Josef Bican","František Plánička","Vlastimil Kopecký","Karel Jarolím","Pavel Kuka","Vladimír Šmicer","Karel Poborský","Jan Bořil","Tomáš Holeš"],
+  },
+  liberec: {
+    id:697, name:"FC Slovan Liberec", color:"#0067b1", grad:"linear-gradient(120deg,#003a66,#0067b1 60%,#9fd3ff)",
+    nick:"Modrobílí · Slovan",
+    intro:"První mistr samostatné české ligy, který nebyl z Prahy. Klub ze stadionu U Nisy psal v novém tisíciletí jednu z nejhezčích pohádek české ligy.",
+    facts:[["1958","založení (TJ Slovan)"],["3","ligové tituly"],["2","domácí poháry"],["U Nisy","stadion"]],
+    timeline:[
+      ["1958","Vzniká TJ Slovan Liberec; později TJ Slovan Elitex podle textilky."],
+      ["1993","Postup do nejvyšší soutěže krátce po vzniku samostatné ligy."],
+      ["2000","Zisk domácího poháru a první start v evropských pohárech."],
+      ["2001/02","Čtvrtfinále Poháru UEFA a historický titul pod Ladislavem Škorpilem – první mimopražský mistr samostatné ligy. Králem střelců Jiří Štajner."],
+      ["2002","V předkole Ligy mistrů porazil doma AC Milán 2:1 (dva góly Davida Langera v závěru), Italové postoupili jen díky venkovnímu gólu – a pak celou Ligu mistrů vyhráli."],
+      ["2006","Druhý titul pod Vítězslavem Lavičkou."],
+      ["2012","Třetí titul s trenérem Jaroslavem Šilhavým, Štajner opět dal 15 ligových gólů."],
+      ["2015","Druhý domácí pohár."],
+    ],
+    fun:[
+      "Se třemi tituly (2002, 2006, 2012) je Liberec po Plzni nejúspěšnějším mimopražským klubem samostatné ligy – a vůbec prvním mimopražským mistrem.",
+      "Jiří Štajner byl nejlepším střelcem mistrovského týmu v roce 2002 i o deset let později v roce 2012.",
+      "Klub v 90. letech nesl i jméno pivovaru: FC Slovan WSK Vratislav Liberec.",
+      "Vítězství 2:1 nad AC Milán v srpnu 2002 rozhodl David Langer dvěma góly v 88. a 90. minutě.",
+    ],
+    legends:["Jiří Štajner","Jan Nezmar","Ladislav Škorpil","Vítězslav Lavička","Jaroslav Šilhavý","David Langer","Petr Johana"],
+  },
+};
+
+/* ======================= STAV ======================= */
+const GROUPS = [["cz","Česko"],["top5","Top 5 lig"],["evropa","Další Evropa"],["kluby","Sparta · Slavia · Liberec"]];
+const CC = {cz:"CZ",eng:"ENG",esp:"ESP",ger:"GER",ita:"ITA",fra:"FRA",ned:"NED",por:"POR",bel:"BEL",tur:"TUR",sco:"SCO",aut:"AUT",sui:"SUI",gre:"GRE",den:"DEN",pol:"POL",svk:"SVK"};
+let D = null;
+let state = loadState();
+function loadState(){ try{ return Object.assign({group:"cz",league:"cz",club:"sparta",nf:"all"}, JSON.parse(localStorage.getItem("fotbal-state")||"{}")); }catch(e){ return {group:"cz",league:"cz",club:"sparta",nf:"all"}; } }
+function saveState(){ try{ localStorage.setItem("fotbal-state", JSON.stringify(state)); }catch(e){} }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtDate = d => { if(!d) return ""; const x=new Date(d+"T12:00:00"); return x.toLocaleDateString("cs-CZ",{weekday:"short",day:"numeric",month:"numeric"}); };
+const logo = (src, alt) => src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<img alt="">`;
+
+/* ======================= NAČÍTÁNÍ DAT ======================= */
+function reloadData(manual){
+  const old = document.getElementById("datajs");
+  if(old) old.remove();
+  const s = document.createElement("script");
+  s.id = "datajs";
+  s.src = "data/data.js?t=" + Date.now();
+  s.onload = () => { D = window.FOTBAL_DATA; render(); };
+  s.onerror = () => { D = null; render(); };
+  document.body.appendChild(s);
+}
+// automatická obnova: data se generují ve 12:00 a 0:00, stránka si je načte 12:10 a 0:10
+function scheduleRefresh(){
+  const now = new Date(), t = new Date(now);
+  t.setSeconds(0,0);
+  const marks = [10, 12*60+10, 24*60+10]; // minuty od půlnoci
+  const cur = now.getHours()*60 + now.getMinutes();
+  const m = marks.find(x => x > cur);
+  t.setHours(0, m, 0, 0);
+  setTimeout(() => { reloadData(); scheduleRefresh(); }, t - now);
+}
+function nextUpdate(){
+  const n = new Date(); return n.getHours() < 12 ? "dnes ve 12:00" : "o půlnoci";
+}
+
+/* ======================= RENDER ======================= */
+function render(){
+  renderMeta();
+  renderNav();
+  if(!D){ $("#app").innerHTML = setupHTML(); return; }
+  if(state.group === "kluby") $("#app").innerHTML = `<div class="layout"><main>${clubHTML()}</main><aside>${sideHTML()}</aside></div>`;
+  else $("#app").innerHTML = `<div class="layout"><main>${leagueHTML()}</main><aside>${sideHTML()}</aside></div>`;
+  bind();
+}
+function renderMeta(){
+  if(!D){ $("#meta").innerHTML = `<span class="warn">Data zatím nejsou – spusťte aktualizaci</span>`; return; }
+  const u = new Date(D.updated), age = (Date.now() - u) / 36e5;
+  $("#meta").innerHTML = `Aktualizováno <b>${u.toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}</b> · sezóna ${esc(D.season)} · další ${nextUpdate()}`
+    + (age > 13 ? `<br><span class="warn">⚠ Data jsou starší než 13 h – zkontrolujte Plánovač úloh / data/update.log</span>` : "");
+}
+function leaguesOf(g){ return (D?.leagues||[]).filter(l => l.group === g); }
+function renderNav(){
+  $("#groups").innerHTML = GROUPS.map(([k,v]) => `<button data-g="${k}" class="${state.group===k?"on":""}">${v}</button>`).join("");
+  let html = "";
+  if(D && state.group !== "kluby"){
+    const ls = leaguesOf(state.group);
+    if(!ls.find(l => l.id === state.league) && ls[0]) state.league = ls[0].id;
+    if(ls.length > 1) html = ls.map(l => `<button data-l="${l.id}" class="${state.league===l.id?"on":""}"><span class="cc">${CC[l.id]||""}</span>${esc(l.name)}</button>`).join("");
+  } else if(state.group === "kluby"){
+    html = Object.entries(CLUBS).map(([k,c]) => `<button data-c="${k}" class="${state.club===k?"on":""}">${esc(c.name)}</button>`).join("");
+  }
+  $("#leagues").innerHTML = html;
+  $("#leagues").style.display = html ? "" : "none";
+}
+function bind(){
+  document.querySelectorAll(".match").forEach(m => m.onclick = () => m.classList.toggle("open"));
+  document.querySelectorAll("[data-nf]").forEach(b => b.onclick = () => { state.nf = b.dataset.nf; saveState(); render(); });
+  document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const l = D.leagues.find(x => x.id === b.dataset.goto); if(l){ state.group = l.group; state.league = l.id; saveState(); render(); scrollTo(0,0);} });
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-g]"), l = e.target.closest("[data-l]"), c = e.target.closest("[data-c]");
+  if(g){ state.group = g.dataset.g; if(g.dataset.g !== "kluby"){ const ls = leaguesOf(state.group); state.league = ls[0]?.id || state.league; } }
+  else if(l) state.league = l.dataset.l;
+  else if(c) state.club = c.dataset.c;
+  else return;
+  saveState(); render();
+});
+
+function leagueHTML(){
+  const L = D.leagues.find(l => l.id === state.league);
+  if(!L) return `<div class="panel empty">Liga nenalezena.</div>`;
+  const errs = (L.errors||[]).length ? `<div class="err">⚠ Část dat se při poslední aktualizaci nepodařilo stáhnout (${esc(L.errors.join("; "))})${L.stale?" – zobrazuji starší verzi.":"."}</div>` : "";
+  return `
+    <div class="lhead"><h1>${esc(L.name)}</h1><span>${esc(L.country)} · ${esc(L.season)}</span><a href="${esc(L.url)}" target="_blank">zdroj: Transfermarkt ↗</a></div>
+    ${errs}
+    <div class="grid2">
+      <div class="panel"><h2>📊 Tabulka</h2>${tableHTML(L.table)}</div>
+      <div class="panel"><h2>🎯 Střelci</h2>${scorersHTML(L.scorers)}</div>
+    </div>
+    <div class="rounds">
+      <div class="panel"><h2>✅ Poslední kolo <small>${L.last?.md ? L.last.md + ". kolo" : ""}</small></h2>${roundHTML(L.last, true)}</div>
+      <div class="panel"><h2>📅 Příští kolo <small>${L.next?.md ? L.next.md + ". kolo" : ""}</small></h2>${roundHTML(L.next, false)}</div>
+    </div>`;
+}
+function tableHTML(t, highlightId){
+  if(!t?.length) return `<div class="empty">Tabulka není k dispozici.</div>`;
+  return `<table><thead><tr><th>#</th><th class="l">Tým</th><th>Z</th><th>V</th><th>R</th><th>P</th><th>Skóre</th><th>+/-</th><th>B</th></tr></thead><tbody>${
+    t.map(r => `<tr class="${r.id===highlightId?"hl":""}"><td class="pos">${r.zone?`<i style="background:${esc(r.zone)}"></i>`:""}${r.pos}</td>
+      <td class="l"><div class="team">${logo(r.logo)}<span>${esc(r.short||r.team)}</span></div></td>
+      <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.gd>0?"+":""}${r.gd}</td><td class="pts">${r.pts}</td></tr>`).join("")
+  }</tbody></table>`;
+}
+function scorersHTML(s, n=15){
+  if(!s?.length) return `<div class="empty">Střelci nejsou k dispozici.</div>`;
+  return `<table><thead><tr><th>#</th><th class="l">Hráč</th><th>Z</th><th>G</th></tr></thead><tbody>${
+    s.slice(0,n).map(p => `<tr class="scorer"><td>${p.rank}</td><td class="l"><div class="team">${logo(p.logo)}<span>${esc(p.name)}<br><span class="pp">${esc(p.club)}${p.pos?" · "+esc(p.pos):""}</span></span></div></td><td class="muted">${p.apps}</td><td class="g">${p.goals}</td></tr>`).join("")
+  }</tbody></table>`;
+}
+const EV_ICON = {goal:"⚽", pen:"⚽ (pen.)", og:"⚽ (vlastní)", red:"🟥", penmiss:"❌ penalta"};
+function matchHTML(m){
+  const done = m.finished, has = m.hs != null;
+  const hw = done && m.hs > m.as, aw = done && m.as > m.hs;
+  const sc = has ? `<div class="score ${m.live?"live":""}">${m.hs}:${m.as}</div>` : `<div class="score up">${esc(m.time||"–")}</div>`;
+  const ev = (m.events||[]).filter(e => e.t !== "yellow");
+  const evh = ev.length ? `<div class="events"><div class="eh">${ev.filter(e=>e.s==="h").map(e=>`<div class="ev"><b>${esc(e.p)}</b> ${esc(e.md)} ${EV_ICON[e.t]||""}</div>`).join("")}</div><div>${ev.filter(e=>e.s==="a").map(e=>`<div class="ev">${EV_ICON[e.t]||""} ${esc(e.md)} <b>${esc(e.p)}</b></div>`).join("")}</div>
+     ${m.ref||m.att?`<div class="ev small" style="grid-column:1/-1;text-align:center;margin-top:4px">${m.ref?"Rozhodčí: "+esc(m.ref):""}${m.att?" · Diváci: "+m.att.toLocaleString("cs-CZ"):""}</div>`:""}</div>` : "";
+  return `<div class="match" title="${ev.length?"Klikněte pro detail":""}"><div class="mrow">
+    <div class="team h ${hw?"win":""}">${logo(m.home.logo)}<span>${esc(m.home.short)}</span></div>${sc}
+    <div class="team ${aw?"win":""}">${logo(m.away.logo)}<span>${esc(m.away.short)}</span></div></div>${evh}</div>`;
+}
+function roundHTML(r){
+  if(!r?.matches?.length) return `<div class="empty">Žádné zápasy.</div>`;
+  const byDay = {};
+  r.matches.forEach(m => (byDay[m.date||"?"] ??= []).push(m));
+  return Object.keys(byDay).sort().map(d => `<div class="daygroup">${d==="?"?"Termín neurčen":fmtDate(d)}</div>` +
+    byDay[d].sort((a,b)=>(a.time||"").localeCompare(b.time||"")).map(matchHTML).join("")).join("");
+}
+
+function sideHTML(){
+  const f = state.nf;
+  const cnt = {};
+  const items = (D.news||[]).filter(n => f==="all" || n.group===f).filter(n => ((cnt[n.league] = (cnt[n.league]||0) + 1) <= (f==="all" ? 3 : 6)));
+  const flt = [["all","Vše"],["cz","Česko"],["top5","Top 5"],["evropa","Evropa"]].map(([k,v])=>`<button data-nf="${k}" class="${f===k?"on":""}">${v}</button>`).join("");
+  const news = items.length ? items.slice(0,25).map(n => `<div class="news"><div class="ic">${n.icon}</div><div class="t">${esc(n.title)}</div>
+      <div class="x">${esc(n.text)}${n.match?` <b style="color:var(--text)">${esc(n.match)}</b>`:""}</div>
+      <div class="lg" data-goto="${n.league}" style="cursor:pointer">${CC[n.league]||""} · ${esc(n.leagueName)}<span>${n.date?fmtDate(n.date):""}</span></div></div>`).join("")
+    : `<div class="empty">Za poslední kolo nic mimořádného.</div>`;
+  const leaders = (D.leaders||[]).filter(n => f==="all" || n.group===f).map(n => `<div class="lead" data-goto="${n.league}"><b>${CC[n.league]||""}</b> ${esc(n.text)}</div>`).join("");
+  return `<div class="panel"><h2>⚡ Zajímavosti kola</h2><div class="filters">${flt}</div>${news}</div>
+          <div class="panel"><h2>👑 Na čele lig</h2>${leaders||'<div class="empty">—</div>'}</div>`;
+}
+
+/* ======================= KLUBY ======================= */
+function clubHTML(){
+  const c = CLUBS[state.club];
+  const cz = D?.leagues?.find(l => l.id === "cz");
+  const row = cz?.table?.find(r => r.id === c.id);
+  const all = [...(cz?.last?.matches||[]), ...(cz?.last?.prev?.matches||[])];
+  const mine = m => m.home.id === c.id || m.away.id === c.id;
+  const played = all.filter(m => m.finished && mine(m));
+  const upcoming = (cz?.next?.matches||[]).filter(mine);
+  const scorers = (cz?.scorers||[]).filter(s => s.clubId === c.id);
+  const res = m => { const my = m.home.id===c.id ? m.hs : m.as, op = m.home.id===c.id ? m.as : m.hs; return my>op?"W":my<op?"L":"D"; };
+  const season = row ? `
+    <div class="cols">
+      <div class="panel"><h2>📈 Aktuální sezóna <small>${esc(cz.season)}</small></h2>
+        <div class="chips"><span class="chip"><b>${row.pos}.</b> místo</span><span class="chip"><b>${row.pts}</b> bodů</span><span class="chip">${row.w}V ${row.d}R ${row.l}P</span><span class="chip">skóre ${row.gf}:${row.ga}</span>
+        ${played.length?`<span class="chip form">${played.map(m=>`<span class="${res(m)}">${{W:"V",D:"R",L:"P"}[res(m)]}</span>`).join("")}</span>`:""}</div>
+        ${played.map(matchHTML).join("")}${upcoming.length?`<div class="daygroup">Příště</div>`+upcoming.map(matchHTML).join(""):""}
+      </div>
+      <div class="panel"><h2>🎯 Střelci klubu v lize</h2>${scorers.length?scorersHTML(scorers,10):'<div class="empty">Žádný hráč klubu v top 20 střelců ligy.</div>'}</div>
+    </div>
+    <div class="panel" style="margin-bottom:18px"><h2>📊 Tabulka Chance Ligy</h2>${tableHTML(cz.table, c.id)}</div>` : `<div class="err">Aktuální data české ligy nejsou k dispozici.</div>`;
+  return `
+    <div class="hero" style="background:${c.grad}">
+      <div class="small" style="opacity:.8;text-transform:uppercase;letter-spacing:1px;font-weight:700">${esc(c.nick)}</div>
+      <h1>${esc(c.name)}</h1><p>${esc(c.intro)}</p>
+      <div class="facts">${c.facts.map(([a,b])=>`<div><b>${esc(a)}</b>${esc(b)}</div>`).join("")}</div>
+    </div>
+    ${season}
+    <div class="cols">
+      <div class="panel"><h2>📜 Historie</h2><div class="timeline">${c.timeline.map(([y,t])=>`<div class="tl"><div class="y">${esc(y)}</div><div>${esc(t)}</div></div>`).join("")}</div></div>
+      <div>
+        <div class="panel" style="margin-bottom:18px"><h2>💡 Zajímavosti</h2><ul class="fun">${c.fun.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></div>
+        <div class="panel"><h2>⭐ Legendy a osobnosti</h2><div class="chips">${c.legends.map(l=>`<span class="chip">${esc(l)}</span>`).join("")}</div></div>
+      </div>
+    </div>
+    <div class="foot">Počty titulů jsou k létu 2026 (sezóna 2025/26).</div>`;
+}
+
+function setupHTML(){
+  return `<div class="panel setup"><h1>⚽ Ještě chybí data</h1>
+  <p>Stránka zobrazuje data ze souboru <code>data/data.js</code>, který vytváří skript <code>update.py</code>.</p>
+  <ol>
+    <li>Nainstalujte Python (pokud ho nemáte): <a href="https://www.python.org/downloads/" target="_blank">python.org/downloads</a> – při instalaci zaškrtněte <b>„Add python.exe to PATH“</b>.</li>
+    <li>Dvakrát klikněte na <code>aktualizovat_ted.bat</code> – za 2–3 minuty jsou data hotová.</li>
+    <li>Jednou spusťte <code>nastavit_planovac.bat</code> – Windows pak budou data obnovovat každý den ve 12:00 a o půlnoci.</li>
+    <li>Pak stačí stisknout <b>↻ Načíst znovu</b> nebo obnovit stránku (F5).</li>
+  </ol></div>`;
+}
+
+render();
+reloadData();
+scheduleRefresh();
+</script>
+</body>
+</html>
