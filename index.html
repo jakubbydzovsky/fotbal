@@ -120,6 +120,7 @@ ul.fun li{margin:0 0 9px}
 .form{display:flex;gap:4px}
 .form span{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0d1512}
 .W{background:var(--accent2)}.D{background:#c9c9c9}.L{background:var(--red)}
+.czb{background:#d7141a;color:#fff;border-radius:4px;font-size:9.5px;font-weight:800;padding:1px 4px;margin-left:4px;vertical-align:1px}
 .foot{color:var(--muted);font-size:11.5px;text-align:center;padding:10px 0 30px}
 </style>
 </head>
@@ -212,8 +213,8 @@ const CLUBS = {
 };
 
 /* ======================= STAV ======================= */
-const GROUPS = [["cz","Česko"],["top5","Top 5 lig"],["evropa","Další Evropa"],["kluby","Sparta · Slavia · Liberec"]];
-const CC = {cz:"CZ",eng:"ENG",esp:"ESP",ger:"GER",ita:"ITA",fra:"FRA",ned:"NED",por:"POR",bel:"BEL",tur:"TUR",sco:"SCO",aut:"AUT",sui:"SUI",gre:"GRE",den:"DEN",pol:"POL",svk:"SVK"};
+const GROUPS = [["cz","Česko"],["top5","Top 5 lig"],["evropa","Další Evropa"],["pohary","Poháry"],["kluby","Sparta · Slavia · Liberec"]];
+const CC = {cz:"CZ",eng:"ENG",esp:"ESP",ger:"GER",ita:"ITA",fra:"FRA",ned:"NED",por:"POR",bel:"BEL",tur:"TUR",sco:"SCO",aut:"AUT",sui:"SUI",gre:"GRE",den:"DEN",pol:"POL",svk:"SVK",ucl:"LM",uel:"EL",uecl:"KL"};
 let D = null;
 let state = loadState();
 function loadState(){ try{ return Object.assign({group:"cz",league:"cz",club:"sparta",nf:"all"}, JSON.parse(localStorage.getItem("fotbal-state")||"{}")); }catch(e){ return {group:"cz",league:"cz",club:"sparta",nf:"all"}; } }
@@ -291,28 +292,31 @@ document.addEventListener("click", e => {
   saveState(); render();
 });
 
+let cupView = false;
 function leagueHTML(){
   const L = D.leagues.find(l => l.id === state.league);
+  cupView = L?.group === "pohary";
   if(!L) return `<div class="panel empty">Liga nenalezena.</div>`;
   const errs = (L.errors||[]).length ? `<div class="err">⚠ Část dat se při poslední aktualizaci nepodařilo stáhnout (${esc(L.errors.join("; "))})${L.stale?" – zobrazuji starší verzi.":"."}</div>` : "";
   return `
     <div class="lhead"><h1>${esc(L.name)}</h1><span>${esc(L.country)} · ${esc(L.season)}</span><a href="${esc(L.url)}" target="_blank">zdroj: Transfermarkt ↗</a></div>
     ${errs}
     <div class="grid2">
-      <div class="panel"><h2>📊 Tabulka</h2>${tableHTML(L.table)}</div>
+      <div class="panel"><h2>📊 ${L.group==="pohary"?"Ligová fáze":"Tabulka"}</h2>${tableHTML(L.table, null, L.group==="pohary")}</div>
       <div class="panel"><h2>🎯 Střelci</h2>${scorersHTML(L.scorers)}</div>
     </div>
     <div class="rounds">
-      <div class="panel"><h2>✅ Poslední kolo <small>${L.last?.md ? L.last.md + ". kolo" : ""}</small></h2>${roundHTML(L.last, true)}</div>
-      <div class="panel"><h2>📅 Příští kolo <small>${L.next?.md ? L.next.md + ". kolo" : ""}</small></h2>${roundHTML(L.next, false)}</div>
+      <div class="panel"><h2>✅ ${esc(L.last?.label||"Poslední kolo")} <small>${L.last?.md ? L.last.md + ". kolo" : ""}</small></h2>${roundHTML(L.last, true)}</div>
+      <div class="panel"><h2>📅 ${esc(L.next?.label||"Příští kolo")} <small>${L.next?.md ? L.next.md + ". kolo" : ""}</small></h2>${roundHTML(L.next, false)}</div>
     </div>`;
 }
-function tableHTML(t, highlightId){
+function tableHTML(t, highlightId, czHighlight){
   if(!t?.length) return `<div class="empty">Tabulka není k dispozici.</div>`;
-  return `<table><thead><tr><th>#</th><th class="l">Tým</th><th>Z</th><th>V</th><th>R</th><th>P</th><th>Skóre</th><th>+/-</th><th>B</th></tr></thead><tbody>${
-    t.map(r => `<tr class="${r.id===highlightId?"hl":""}"><td class="pos">${r.zone?`<i style="background:${esc(r.zone)}"></i>`:""}${r.pos}</td>
-      <td class="l"><div class="team">${logo(r.logo)}<span>${esc(r.short||r.team)}</span></div></td>
-      <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}:${r.ga}</td><td>${r.gd>0?"+":""}${r.gd}</td><td class="pts">${r.pts}</td></tr>`).join("")
+  const wdl = t[0].w != null;
+  return `<table><thead><tr><th>#</th><th class="l">Tým</th><th>Z</th>${wdl?"<th>V</th><th>R</th><th>P</th>":""}<th>Skóre</th><th>+/-</th><th>B</th></tr></thead><tbody>${
+    t.map(r => `<tr class="${r.id===highlightId || (czHighlight && r.cz)?"hl":""}"><td class="pos">${r.zone?`<i style="background:${esc(r.zone)}"></i>`:""}${r.pos}</td>
+      <td class="l"><div class="team">${logo(r.logo)}<span>${esc(r.short||r.team)}${czHighlight && r.cz?' <span class="czb">CZ</span>':""}</span></div></td>
+      <td>${r.p}</td>${wdl?`<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>`:""}<td>${r.gf}:${r.ga}</td><td>${r.gd>0?"+":""}${r.gd}</td><td class="pts">${r.pts}</td></tr>`).join("")
   }</tbody></table>`;
 }
 function scorersHTML(s, n=15){
@@ -330,8 +334,8 @@ function matchHTML(m){
   const evh = ev.length ? `<div class="events"><div class="eh">${ev.filter(e=>e.s==="h").map(e=>`<div class="ev"><b>${esc(e.p)}</b> ${esc(e.md)} ${EV_ICON[e.t]||""}</div>`).join("")}</div><div>${ev.filter(e=>e.s==="a").map(e=>`<div class="ev">${EV_ICON[e.t]||""} ${esc(e.md)} <b>${esc(e.p)}</b></div>`).join("")}</div>
      ${m.ref||m.att?`<div class="ev small" style="grid-column:1/-1;text-align:center;margin-top:4px">${m.ref?"Rozhodčí: "+esc(m.ref):""}${m.att?" · Diváci: "+m.att.toLocaleString("cs-CZ"):""}</div>`:""}</div>` : "";
   return `<div class="match" title="${ev.length?"Klikněte pro detail":""}"><div class="mrow">
-    <div class="team h ${hw?"win":""}">${logo(m.home.logo)}<span>${esc(m.home.short)}</span></div>${sc}
-    <div class="team ${aw?"win":""}">${logo(m.away.logo)}<span>${esc(m.away.short)}</span></div></div>${evh}</div>`;
+    <div class="team h ${hw?"win":""}">${logo(m.home.logo)}<span>${esc(m.home.short)}${m.home.cz&&cupView?' <span class="czb">CZ</span>':""}</span></div>${sc}
+    <div class="team ${aw?"win":""}">${logo(m.away.logo)}<span>${esc(m.away.short)}${m.away.cz&&cupView?' <span class="czb">CZ</span>':""}</span></div></div>${evh}</div>`;
 }
 function roundHTML(r){
   if(!r?.matches?.length) return `<div class="empty">Žádné zápasy.</div>`;
@@ -345,7 +349,7 @@ function sideHTML(){
   const f = state.nf;
   const cnt = {};
   const items = (D.news||[]).filter(n => f==="all" || n.group===f).filter(n => ((cnt[n.league] = (cnt[n.league]||0) + 1) <= (f==="all" ? 3 : 6)));
-  const flt = [["all","Vše"],["cz","Česko"],["top5","Top 5"],["evropa","Evropa"]].map(([k,v])=>`<button data-nf="${k}" class="${f===k?"on":""}">${v}</button>`).join("");
+  const flt = [["all","Vše"],["cz","Česko"],["pohary","Poháry"],["top5","Top 5"],["evropa","Evropa"]].map(([k,v])=>`<button data-nf="${k}" class="${f===k?"on":""}">${v}</button>`).join("");
   const news = items.length ? items.slice(0,25).map(n => `<div class="news"><div class="ic">${n.icon}</div><div class="t">${esc(n.title)}</div>
       <div class="x">${esc(n.text)}${n.match?` <b style="color:var(--text)">${esc(n.match)}</b>`:""}</div>
       <div class="lg" data-goto="${n.league}" style="cursor:pointer">${CC[n.league]||""} · ${esc(n.leagueName)}<span>${n.date?fmtDate(n.date):""}</span></div></div>`).join("")
@@ -357,6 +361,7 @@ function sideHTML(){
 
 /* ======================= KLUBY ======================= */
 function clubHTML(){
+  cupView = false;
   const c = CLUBS[state.club];
   const cz = D?.leagues?.find(l => l.id === "cz");
   const row = cz?.table?.find(r => r.id === c.id);
@@ -375,6 +380,7 @@ function clubHTML(){
       </div>
       <div class="panel"><h2>🎯 Střelci klubu v lize</h2>${scorers.length?scorersHTML(scorers,10):'<div class="empty">Žádný hráč klubu v top 20 střelců ligy.</div>'}</div>
     </div>
+    ${cupHTML(c)}
     <div class="panel" style="margin-bottom:18px"><h2>📊 Tabulka Chance Ligy</h2>${tableHTML(cz.table, c.id)}</div>` : `<div class="err">Aktuální data české ligy nejsou k dispozici.</div>`;
   return `
     <div class="hero" style="background:${c.grad}">
@@ -391,6 +397,17 @@ function clubHTML(){
       </div>
     </div>
     <div class="foot">Počty titulů jsou k létu 2026 (sezóna 2025/26).</div>`;
+}
+
+function cupHTML(c){
+  const out = [];
+  (D?.leagues||[]).filter(l => l.group === "pohary").forEach(l => {
+    const mine = m => m.home.id === c.id || m.away.id === c.id;
+    const ms = [...(l.last?.matches||[]), ...(l.next?.matches||[])].filter(mine);
+    const row = (l.table||[]).find(r => r.id === c.id);
+    if(ms.length || row) out.push(`<div class="daygroup">${esc(l.name)}${row?` · ${row.pos}. místo, ${row.pts} b.`:""}</div>` + ms.map(matchHTML).join(""));
+  });
+  return out.length ? `<div class="panel" style="margin-bottom:18px"><h2>🏆 Evropské poháry</h2>${out.join("")}</div>` : "";
 }
 
 function setupHTML(){
