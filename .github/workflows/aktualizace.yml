@@ -1,0 +1,57 @@
+name: Aktualizace dat a webu
+
+on:
+  schedule:
+    # cas je v UTC: 11:00 a 23:00 UTC = 12:00 a 0:00 v zime (v lete 13:00 a 1:00)
+    - cron: "0 11 * * *"
+    - cron: "0 23 * * *"
+  workflow_dispatch:   # tlacitko "Run workflow" pro rucni spusteni
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: aktualizace
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Stazeni dat z Transfermarktu
+        env:
+          TZ: Europe/Prague
+        run: python update.py
+
+      - name: Ulozeni dat do repozitare (zaloha pro pristi beh)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/data.js data/data.json
+          git commit -m "Data $(TZ=Europe/Prague date +'%Y-%m-%d %H:%M')" || echo "Beze zmen"
+          git push
+
+      - name: Priprava webu
+        run: |
+          mkdir -p _site/data
+          cp index.html _site/
+          cp data/data.js _site/data/
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
